@@ -1,0 +1,10 @@
+pandas
+numpy
+matplotlib
+yfinance
+torch
+chronos-forecasting
+scikit-learn
+fastapi
+uvicorn
+requests
