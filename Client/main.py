@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import messagebox
+import traceback
 
 from interface import StockPredictorApp
 from api_client import check_server
@@ -7,25 +8,35 @@ from api_client import check_server
 
 if __name__ == "__main__":
 
-    if not check_server():
+    root = tk.Tk()
+    root.withdraw()
 
-        root = tk.Tk()
+    try:
 
-        root.withdraw()
+        if not check_server():
+
+            messagebox.showerror(
+                "Connection error",
+                "Server is not running.\n"
+                "Please start Server/main.py first."
+            )
+
+            root.destroy()
+
+        else:
+
+            root.deiconify()
+
+            app = StockPredictorApp(root)
+
+            root.mainloop()
+
+    except Exception as error:
 
         messagebox.showerror(
-            "Connection error",
-            "Server is not running.\n"
-            "Please start Server/main.py first."
+            "Application error",
+            f"An error occurred:\n\n{error}\n\n"
+            f"Details:\n{traceback.format_exc()}"
         )
 
         root.destroy()
-
-    else:
-
-        root = tk.Tk()
-
-        app = StockPredictorApp(root)
-
-        root.mainloop()
-

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Stock Predictor</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<header class="header">
+    <div>
+        <h1>AI Stock Predictor</h1>
+        <p>Intelligent Stock Market Analysis & Forecasting</p>
+    </div>
+
+    <div class="server-status">
+        <span id="statusIndicator" class="status-dot"></span>
+        <span id="serverStatus">Checking server...</span>
+    </div>
+</header>
+
+<main class="container">
+
+    <section class="welcome">
+        <h2>Stock Market Dashboard</h2>
+        <p>
+            Analyze historical stock prices and generate AI-powered forecasts.
+        </p>
+    </section>
+
+    <section class="panel">
+
+        <h2>Analysis Settings</h2>
+
+        <div class="settings-grid">
+
+            <div class="field">
+                <label for="company">Company</label>
+
+                <select id="company">
+                    <option value="AAPL">Apple (AAPL)</option>
+                    <option value="MSFT">Microsoft (MSFT)</option>
+                    <option value="NVDA">NVIDIA (NVDA)</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="horizon">Forecast period</label>
+
+                <select id="horizon">
+                    <option value="5">5 days</option>
+                    <option value="10">10 days</option>
+                    <option value="30">30 days</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="model">AI Model</label>
+
+                <select id="model">
+                    <option value="Chronos-T5 Small">
+                        Chronos-T5 Small
+                    </option>
+
+                    <option value="Chronos-Bolt Small">
+                        Chronos-Bolt Small
+                    </option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="buttons">
+
+            <button id="loadButton" onclick="loadStockData()">
+                Load stock data
+            </button>
+
+            <button id="forecastButton" onclick="runForecast()">
+                Generate forecast
+            </button>
+
+            <button id="compareButton" onclick="compareModels()">
+                Compare models
+            </button>
+
+            <button id="compareAllButton" onclick="compareAll()">
+                Compare all companies
+            </button>
+
+        </div>
+
+    </section>
+
+    <section class="statistics">
+
+        <div class="stat-card">
+            <span>Selected company</span>
+            <strong id="companyValue">AAPL</strong>
+        </div>
+
+        <div class="stat-card">
+            <span>Last closing price</span>
+            <strong id="priceValue">--</strong>
+        </div>
+
+        <div class="stat-card">
+            <span>Historical records</span>
+            <strong id="recordsValue">--</strong>
+        </div>
+
+    </section>
+
+    <section class="panel">
+
+        <div class="section-heading">
+            <h2>Stock Price Chart</h2>
+            <span class="chart-label">Historical data / AI forecast</span>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="stockChart"></canvas>
+        </div>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Analysis Results</h2>
+
+        <p id="status" class="result-status">
+            Select a company and load stock data to begin.
+        </p>
+
+        <pre id="results">No results available yet.</pre>
+
+    </section>
+
+    <footer>
+        <p>
+            AI Stock Predictor
+        </p>
+
+        <p>
+            Forecasts are experimental and are not investment advice.
+        </p>
+    </footer>
+
+</main>
+
+<script src="script.js"></script>
+
+</body>
+</html>
