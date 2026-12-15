@@ -1,0 +1,20 @@
+[
+    {
+        "id": "stock_forecast_models",
+        "buckets": [
+            {
+                "percentage": 50,
+                "parameters": {
+                    "model_name": "Chronos-T5 Small"
+                }
+            },
+            {
+                "percentage": 50,
+                "parameters": {
+                    "model_name": "Chronos-Bolt Small"
+                }
+            }
+        ],
+        "new_users_only": true
+    }
+]

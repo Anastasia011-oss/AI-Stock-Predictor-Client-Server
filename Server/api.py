@@ -1,14 +1,26 @@
+
 import pandas as pd
+
+from typing import Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from stock_data import download_stock_data
+
 from predictor import (
     forecast_prices,
     compare_models,
     save_forecast,
     MODEL_IDS
+)
+
+from experiments import (
+    get_experiments,
+    create_experiment,
+    update_experiment,
+    delete_experiment,
+    assign_user
 )
 
 
@@ -22,17 +34,32 @@ COMPANIES = [
 ]
 
 
-class StockRequest(BaseModel):
+# REQUEST MODELS
 
+class StockRequest(BaseModel):
     ticker: str
 
 
 class ForecastRequest(BaseModel):
-
     ticker: str
     horizon: int
     model_name: str
 
+
+class ExperimentRequest(BaseModel):
+    config: dict
+
+
+class AssignmentRequest(BaseModel):
+    user_id: str
+    bucket_index: Optional[int] = None
+
+
+class ResolveRequest(BaseModel):
+    user_id: str
+
+
+# PREPARE HISTORICAL DATA
 
 def prepare_history(data):
 
@@ -59,6 +86,8 @@ def prepare_history(data):
     return history
 
 
+# HEALTH CHECK
+
 @router.get("/health")
 def health_check():
 
@@ -66,6 +95,8 @@ def health_check():
         "status": "Server is running"
     }
 
+
+# LOAD STOCK DATA
 
 @router.post("/stock-data")
 def get_stock_data(request: StockRequest):
@@ -100,6 +131,8 @@ def get_stock_data(request: StockRequest):
             detail=str(error)
         )
 
+
+# GENERATE FORECAST
 
 @router.post("/forecast")
 def get_forecast(request: ForecastRequest):
@@ -180,6 +213,8 @@ def get_forecast(request: ForecastRequest):
         )
 
 
+# COMPARE AI MODELS
+
 @router.post("/compare-models")
 def compare_stock_models(request: StockRequest):
 
@@ -215,6 +250,8 @@ def compare_stock_models(request: StockRequest):
         )
 
 
+# COMPARE ALL COMPANIES
+
 @router.post("/compare-all")
 def compare_all_companies():
 
@@ -241,6 +278,208 @@ def compare_all_companies():
         return {
 
             "results": combined.to_dict(
+                orient="records"
+            )
+
+        }
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# =====================================
+# A/B TESTING ADMIN API
+# =====================================
+
+
+# GET ALL EXPERIMENTS
+
+@router.get("/admin/experiments")
+def admin_get_experiments():
+
+    return {
+        "experiments": get_experiments()
+    }
+
+
+# CREATE EXPERIMENT
+
+@router.post("/admin/experiments")
+def admin_create_experiment(
+    request: ExperimentRequest
+):
+
+    try:
+
+        experiment = create_experiment(
+            request.config
+        )
+
+        return {
+
+            "message": "Experiment created successfully.",
+
+            "experiment": experiment
+
+        }
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# UPDATE EXPERIMENT
+
+@router.put("/admin/experiments/{experiment_id}")
+def admin_update_experiment(
+    experiment_id: str,
+    request: ExperimentRequest
+):
+
+    try:
+
+        experiment = update_experiment(
+            experiment_id,
+            request.config
+        )
+
+        return {
+
+            "message": "Experiment updated successfully.",
+
+            "experiment": experiment
+
+        }
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# DELETE EXPERIMENT
+
+@router.delete("/admin/experiments/{experiment_id}")
+def admin_delete_experiment(
+    experiment_id: str
+):
+
+    try:
+
+        delete_experiment(experiment_id)
+
+        return {
+
+            "message": "Experiment deleted successfully."
+
+        }
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# MANUAL USER ASSIGNMENT
+
+@router.post("/admin/experiments/{experiment_id}/assign")
+def admin_assign_user(
+    experiment_id: str,
+    request: AssignmentRequest
+):
+
+    try:
+
+        return assign_user(
+            experiment_id,
+            request.user_id,
+            request.bucket_index
+        )
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# AUTOMATIC USER ASSIGNMENT
+
+@router.post("/experiments/{experiment_id}/resolve")
+def resolve_user_experiment(
+    experiment_id: str,
+    request: ResolveRequest
+):
+
+    try:
+
+        return assign_user(
+            experiment_id,
+            request.user_id
+        )
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# TEST EXPERIMENT AND COMPARE MODELS
+
+@router.post("/admin/experiments/{experiment_id}/test")
+def admin_test_experiment(
+    experiment_id: str,
+    request: StockRequest
+):
+
+    try:
+
+        experiments = get_experiments()
+
+        experiment = next(
+            (
+                item for item in experiments
+                if item["id"] == experiment_id
+            ),
+            None
+        )
+
+        if experiment is None:
+            raise ValueError("Experiment not found.")
+
+        if request.ticker not in COMPANIES:
+            raise ValueError("Unknown company.")
+
+        data = download_stock_data(
+            request.ticker
+        )
+
+        results = compare_models(
+            data["Close"],
+            request.ticker
+        )
+
+        return {
+
+            "experiment_id": experiment_id,
+
+            "ticker": request.ticker,
+
+            "results": results.to_dict(
                 orient="records"
             )
 

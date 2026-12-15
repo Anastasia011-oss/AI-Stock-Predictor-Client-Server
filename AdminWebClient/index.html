@@ -1,0 +1,393 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Stock Predictor | A/B Testing Admin</title>
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+<header class="header">
+
+    <div class="header-left">
+
+        <div class="logo">AI</div>
+
+        <div>
+            <h1>AI Stock Predictor</h1>
+            <p>Experiment Management Panel</p>
+        </div>
+
+    </div>
+
+    <div class="header-right">
+
+        <span class="admin-badge">ADMIN</span>
+
+        <div class="server-indicator">
+            <span id="serverDot" class="status-dot"></span>
+            <span id="serverStatus">Checking server...</span>
+        </div>
+
+    </div>
+
+</header>
+
+
+<main class="container">
+
+    <section class="page-heading">
+
+        <div>
+            <p class="eyebrow">ADMINISTRATION / EXPERIMENTS</p>
+
+            <h2>A/B Testing Dashboard</h2>
+
+            <p class="description">
+                Manage experiments, assign users and compare AI forecasting models.
+            </p>
+        </div>
+
+        <button class="primary-button" onclick="newExperiment()">
+            + New experiment
+        </button>
+
+    </section>
+
+
+    <!-- STATISTICS -->
+
+    <section class="statistics">
+
+        <div class="stat-card">
+
+            <div class="stat-icon blue">EX</div>
+
+            <div>
+                <p>Total experiments</p>
+                <h3 id="totalExperiments">0</h3>
+            </div>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <div class="stat-icon green">ON</div>
+
+            <div>
+                <p>Configured experiments</p>
+                <h3 id="configuredExperiments">0</h3>
+            </div>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <div class="stat-icon purple">AI</div>
+
+            <div>
+                <p>Available AI models</p>
+                <h3>2</h3>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- EXPERIMENT LIST -->
+
+    <section class="panel">
+
+        <div class="panel-heading">
+
+            <div>
+                <h3>Experiments</h3>
+                <p>Manage your A/B testing configurations.</p>
+            </div>
+
+            <button class="secondary-button" onclick="loadExperiments()">
+                Refresh
+            </button>
+
+        </div>
+
+        <div id="experimentList" class="experiment-list">
+
+            <div class="empty-state">
+                Loading experiments...
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- EXPERIMENT EDITOR -->
+
+    <section class="panel">
+
+        <div class="panel-heading">
+
+            <div>
+                <h3>Experiment configuration</h3>
+                <p>Create or edit an experiment using JSON.</p>
+            </div>
+
+            <span class="editor-label">JSON EDITOR</span>
+
+        </div>
+
+
+        <label for="experimentId">Experiment ID</label>
+
+        <input
+            type="text"
+            id="experimentId"
+            placeholder="stock_forecast_models"
+        >
+
+
+        <label for="configEditor">JSON configuration</label>
+
+        <textarea
+            id="configEditor"
+            spellcheck="false"
+            placeholder="Enter experiment configuration..."
+        ></textarea>
+
+
+        <div class="editor-buttons">
+
+            <button class="secondary-button" onclick="formatJSON()">
+                Format JSON
+            </button>
+
+            <button class="primary-button" onclick="saveExperiment()">
+                Save experiment
+            </button>
+
+        </div>
+
+        <p id="editorStatus" class="message"></p>
+
+    </section>
+
+
+    <!-- USER ASSIGNMENT -->
+
+    <section class="panel">
+
+        <div class="panel-heading">
+
+            <div>
+                <h3>User assignment</h3>
+                <p>Manually assign a user to an experiment bucket.</p>
+            </div>
+
+        </div>
+
+
+        <div class="form-grid">
+
+            <div class="field">
+
+                <label for="assignExperiment">
+                    Experiment
+                </label>
+
+                <select id="assignExperiment">
+
+                    <option value="">
+                        Select experiment
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="field">
+
+                <label for="userId">
+                    User ID
+                </label>
+
+                <input
+                    type="text"
+                    id="userId"
+                    placeholder="test_user_001"
+                >
+
+            </div>
+
+
+            <div class="field">
+
+                <label for="bucketIndex">
+                    Experiment group
+                </label>
+
+                <select id="bucketIndex">
+
+                    <option value="0">Group A</option>
+                    <option value="1">Group B</option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+
+        <button class="primary-button" onclick="assignUser()">
+            Assign user
+        </button>
+
+        <div id="assignmentResult" class="result-box">
+            No assignment performed yet.
+        </div>
+
+    </section>
+
+
+    <!-- MODEL TESTING -->
+
+    <section class="panel">
+
+        <div class="panel-heading">
+
+            <div>
+                <h3>AI Model Testing</h3>
+                <p>Compare both Chronos models using historical stock data.</p>
+            </div>
+
+            <span class="testing-label">MODEL TESTING</span>
+
+        </div>
+
+
+        <div class="form-grid">
+
+            <div class="field">
+
+                <label for="testExperiment">
+                    Experiment
+                </label>
+
+                <select id="testExperiment">
+
+                    <option value="">
+                        Select experiment
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="field">
+
+                <label for="testCompany">
+                    Company
+                </label>
+
+                <select id="testCompany">
+
+                    <option value="AAPL">Apple (AAPL)</option>
+                    <option value="MSFT">Microsoft (MSFT)</option>
+                    <option value="NVDA">NVIDIA (NVDA)</option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+
+        <button class="primary-button" onclick="testExperiment()">
+            Run model comparison
+        </button>
+
+
+        <p id="testStatus" class="message"></p>
+
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Company</th>
+                        <th>Model</th>
+                        <th>MAE</th>
+                        <th>RMSE</th>
+                        <th>MAPE</th>
+                        <th>Forecast time</th>
+                        <th>Load time</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="resultsTable">
+
+                    <tr>
+                        <td colspan="7" class="empty-cell">
+                            No test results available.
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- API INFORMATION -->
+
+    <section class="api-information">
+
+        <div>
+            <h3>API Connection</h3>
+            <p>FastAPI backend</p>
+        </div>
+
+        <a
+            href="http://127.0.0.1:8000/docs"
+            target="_blank"
+        >
+            Open Swagger documentation ↗
+        </a>
+
+    </section>
+
+
+    <footer>
+
+        <p>AI Stock Predictor — A/B Testing Administration</p>
+
+        <p>Experimental environment for Chronos AI models.</p>
+
+    </footer>
+
+</main>
+
+
+<script src="script.js"></script>
+
+</body>
+</html>
