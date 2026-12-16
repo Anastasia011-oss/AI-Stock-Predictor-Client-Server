@@ -1,28 +1,54 @@
 const SERVER_URL = "http://127.0.0.1:8000";
 
+const USER_ID = "user1";
+
 let stockChart = null;
 let historyData = null;
 let loadedTicker = null;
 
-
-// GET SELECTED COMPANY
 
 function getTicker() {
     return document.getElementById("company").value;
 }
 
 
-// DISPLAY STATUS
-
 function setStatus(message) {
     document.getElementById("status").textContent = message;
 }
 
 
-// DISPLAY RESULTS
-
 function showResults(message) {
     document.getElementById("results").textContent = message;
+}
+
+
+function showTokenBalance(balance) {
+
+    let tokenElement = document.getElementById("tokenBalance");
+
+    if (!tokenElement) {
+
+        tokenElement = document.createElement("div");
+
+        tokenElement.id = "tokenBalance";
+
+        tokenElement.style.margin = "10px 0";
+        tokenElement.style.padding = "12px";
+        tokenElement.style.background = "#003047";
+        tokenElement.style.borderRadius = "8px";
+        tokenElement.style.color = "#00d9ff";
+        tokenElement.style.fontWeight = "bold";
+
+        const statusElement = document.getElementById("status");
+
+        statusElement.parentNode.insertBefore(
+            tokenElement,
+            statusElement
+        );
+    }
+
+    tokenElement.textContent =
+        "AI Tokens: " + balance;
 }
 
 
@@ -61,6 +87,56 @@ async function sendRequest(endpoint, data = null) {
     }
 
     return result;
+}
+
+
+// GET REQUEST
+
+async function getRequest(endpoint) {
+
+    const response = await fetch(
+        SERVER_URL + endpoint
+    );
+
+    let result;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error("Server returned an invalid response.");
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            result.detail || "Request failed."
+        );
+    }
+
+    return result;
+}
+
+
+// LOAD USER TOKEN BALANCE
+
+async function loadTokenBalance() {
+
+    try {
+
+        const response = await getRequest(
+            "/tokens/" + encodeURIComponent(USER_ID)
+        );
+
+        showTokenBalance(response.balance);
+
+    } catch (error) {
+
+        showTokenBalance("Unavailable");
+
+        console.error(
+            "Could not load token balance:",
+            error.message
+        );
+    }
 }
 
 
@@ -301,7 +377,7 @@ async function loadStockData() {
 }
 
 
-// GENERATE AI FORECAST
+// GENERATE AI FORECAST WITH TOKENS
 
 async function runForecast() {
 
@@ -334,7 +410,8 @@ async function runForecast() {
             {
                 ticker: ticker,
                 horizon: horizon,
-                model_name: modelName
+                model_name: modelName,
+                user_id: USER_ID
             }
         );
 
@@ -351,6 +428,10 @@ async function runForecast() {
             response.history.length
         );
 
+        // UPDATE TOKEN BALANCE
+
+        showTokenBalance(response.token_balance);
+
         let output =
             "AI STOCK FORECAST\n\n" +
             "Company: " + ticker + "\n" +
@@ -358,6 +439,11 @@ async function runForecast() {
             "Forecast period: " + horizon + " days\n" +
             "Last actual price: $" +
             Number(response.last_price).toFixed(2) +
+            "\n\n";
+
+        output +=
+            "TOKENS USED: " + response.tokens_spent + "\n" +
+            "REMAINING TOKENS: " + response.token_balance +
             "\n\n";
 
         output +=
@@ -381,6 +467,10 @@ async function runForecast() {
 
         setStatus("Forecast failed.");
         showResults(error.message);
+
+        // Refresh balance even if the request failed
+
+        await loadTokenBalance();
 
     }
 
@@ -456,11 +546,19 @@ async function compareAll() {
 }
 
 
-// CHECK SERVER WHEN PAGE OPENS
 
-checkServer();
+async function initializeApp() {
+
+    await checkServer();
+
+    await loadTokenBalance();
+
+}
 
 
-// CHECK SERVER EVERY 10 SECONDS
+
+
+initializeApp();
+
 
 setInterval(checkServer, 10000);

@@ -1,4 +1,3 @@
-
 import pandas as pd
 
 from typing import Optional
@@ -23,6 +22,13 @@ from experiments import (
     assign_user
 )
 
+from token_manager import (
+    get_balance,
+    get_forecast_cost,
+    spend_tokens,
+    add_tokens
+)
+
 
 router = APIRouter()
 
@@ -44,6 +50,7 @@ class ForecastRequest(BaseModel):
     ticker: str
     horizon: int
     model_name: str
+    user_id: str
 
 
 class ExperimentRequest(BaseModel):
@@ -132,7 +139,77 @@ def get_stock_data(request: StockRequest):
         )
 
 
-# GENERATE FORECAST
+# =====================================
+# INTERNAL TOKEN SYSTEM
+# =====================================
+
+
+# GET USER TOKEN BALANCE
+
+@router.get("/tokens/{user_id}")
+def get_user_tokens(user_id: str):
+
+    try:
+
+        if not user_id.strip():
+            raise ValueError("User ID is required.")
+
+        return {
+
+            "user_id": user_id,
+
+            "balance": get_balance(user_id)
+
+        }
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# ADD TOKENS TO USER BALANCE
+
+@router.post("/tokens/{user_id}/add")
+def admin_add_tokens(
+    user_id: str,
+    amount: int
+):
+
+    try:
+
+        if not user_id.strip():
+            raise ValueError("User ID is required.")
+
+        balance = add_tokens(
+            user_id,
+            amount
+        )
+
+        return {
+
+            "user_id": user_id,
+
+            "added": amount,
+
+            "balance": balance
+
+        }
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# =====================================
+# GENERATE FORECAST WITH TOKEN LIMITS
+# =====================================
+
 
 @router.post("/forecast")
 def get_forecast(request: ForecastRequest):
@@ -148,9 +225,36 @@ def get_forecast(request: ForecastRequest):
         if request.model_name not in MODEL_IDS:
             raise ValueError("Unknown AI model.")
 
+        if not request.user_id.strip():
+            raise ValueError("User ID is required.")
+
+        # CHECK TOKEN COST
+
+        token_cost = get_forecast_cost(
+            request.horizon
+        )
+
+        # CHECK USER BALANCE
+
+        current_balance = get_balance(
+            request.user_id
+        )
+
+        if current_balance < token_cost:
+
+            raise ValueError(
+                f"Not enough tokens. "
+                f"Available: {current_balance}, "
+                f"required: {token_cost}."
+            )
+
+        # DOWNLOAD STOCK DATA
+
         data = download_stock_data(
             request.ticker
         )
+
+        # GENERATE FORECAST
 
         forecast = forecast_prices(
             data["Close"],
@@ -162,12 +266,23 @@ def get_forecast(request: ForecastRequest):
             data["Close"].iloc[-1]
         )
 
+        # SAVE FORECAST
+
         save_forecast(
             request.ticker,
             last_price,
             forecast,
             request.model_name
         )
+
+        # SPEND TOKENS AFTER SUCCESSFUL FORECAST
+
+        new_balance = spend_tokens(
+            request.user_id,
+            token_cost
+        )
+
+        # PREPARE FORECAST DATA
 
         forecast_data = []
 
@@ -201,7 +316,11 @@ def get_forecast(request: ForecastRequest):
 
             "history": prepare_history(data),
 
-            "forecast": forecast_data
+            "forecast": forecast_data,
+
+            "tokens_spent": token_cost,
+
+            "token_balance": new_balance
 
         }
 
